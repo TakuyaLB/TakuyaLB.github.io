@@ -539,17 +539,172 @@ const Portfolio = () => {
               : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
-          Animo Robotics
+          Animo Robotics · May–July 2026
         </button>
       </div>
 
       {selectedExperienceTab === "animo-robotics" && (
-        <div>
-          <h2 className="text-xl font-semibold mb-3">Animo Robotics</h2>
-          <p className="text-gray-600">
-            Pictures and explanations of my work at Animo Robotics will go here.
+        <article>
+          <p className="text-sm font-medium text-blue-600 mb-2">
+            Robotics Engineering Intern (Perception) · May–July 2026
           </p>
-        </div>
+          <h2 className="text-3xl font-semibold mb-3">
+            Teaching a robot where to scoop
+          </h2>
+          <p className="text-gray-600 mb-6">
+            Food perception for a robotic food-prep cell at Animo Robotics.
+          </p>
+          <p className="text-gray-700 mb-6">
+            A tray of rice has no fixed shape, and every scoop changes it. For
+            each pick, the robot needs to know where to scoop next and how high
+            the food is at that point.
+          </p>
+
+          <figure className="mb-8">
+            <img
+              src="/animo/animo-food-perception-1.jpg"
+              alt="Three point clouds of food trays, each from two angles, with red markers"
+              className="w-full rounded-lg"
+            />
+            <figcaption className="text-sm text-gray-500 mt-2">
+              Early prototype: point clouds of food in trays, viewed from two
+              angles.
+            </figcaption>
+          </figure>
+
+          <h3 className="text-xl font-semibold mb-3">What it had to do</h3>
+          <ul className="list-disc pl-6 space-y-2 text-gray-700 mb-8">
+            <li>
+              Locate the next scoop to within ±2.5 cm across the tray and ±1.5
+              cm in height.
+            </li>
+            <li>
+              Use less than 2 seconds of camera frames and under 100 ms of
+              compute.
+            </li>
+            <li>Work with the lights on or off.</li>
+          </ul>
+
+          <h3 className="text-xl font-semibold mb-3">
+            From depth frames to a robot pose
+          </h3>
+          <ol className="list-decimal pl-6 space-y-3 text-gray-700 mb-8">
+            <li>
+              <strong>Calibrate once.</strong> Record the empty tray’s depth,
+              its corners and the camera-to-robot transform. Mismatched
+              calibrations are rejected.
+            </li>
+            <li>
+              <strong>Build a height map.</strong> Project each pixel inside the
+              tray into tray coordinates, subtract the floor and smooth out
+              noise.
+            </li>
+            <li>
+              <strong>Choose the pick.</strong> Fit a cylinder the size of the
+              scoop at each grid cell. Among the tallest fits, take the shortest
+              reach.
+            </li>
+            <li>
+              <strong>Move in robot coordinates.</strong> Map the tray position
+              into the robot’s frame using the taught corners.
+            </li>
+          </ol>
+          <p className="text-gray-700 mb-8">
+            Height is measured against the stored floor, not sensed live. If the
+            table moves, the system needs recalibrating.
+          </p>
+
+          <h3 className="text-xl font-semibold mb-3">How accurate was it?</h3>
+          <p className="text-gray-700 mb-4">
+            I placed markers at random positions and heights and compared the
+            camera’s height reading with a manual measurement. The test
+            dashboard used a strict ±8 mm pass band, tighter than the ±15 mm
+            requirement.
+          </p>
+          <div className="overflow-x-auto mb-6">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b">
+                  <th className="text-left py-2 pr-4">Test</th>
+                  <th className="text-left py-2 pr-4">Points</th>
+                  <th className="text-left py-2 pr-4">RMS height error</th>
+                  <th className="text-left py-2">Within ±8 mm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Pellets, pan 1", "27", "12.5 mm", "10 of 27"],
+                  ["Pellets, pan 2", "27", "14.4 mm", "11 of 27"],
+                  ["Rice", "10", "17.4 mm", "3 of 10"],
+                  ["Coleslaw", "10", "13.4 mm", "4 of 10"],
+                  ["In the dark", "10", "10.6 mm", "4 of 10"],
+                  ["Second robot", "10", "10.6 mm", "6 of 10"],
+                ].map((row) => (
+                  <tr key={row[0]} className="border-b">
+                    {row.map((cell, i) => (
+                      <td key={i} className="py-2 pr-4 whitespace-nowrap">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <figure className="mb-8">
+            <img
+              src="/animo/animo-food-perception-2.jpg"
+              alt="Height error plotted against position and true height, with error maps of two pans"
+              className="w-full rounded-lg"
+            />
+            <figcaption className="text-sm text-gray-500 mt-2">
+              Pellet tests: error against position and height (top), and where
+              in each pan the camera read low (blue) or high (red).
+            </figcaption>
+          </figure>
+          <p className="text-gray-700 mb-8">
+            The largest outliers tended to appear at low food heights, often
+            reading about 25 mm high. Darkness did not noticeably hurt the
+            infrared stereo depth.
+          </p>
+
+          <h3 className="text-xl font-semibold mb-3">Changing cameras</h3>
+          <p className="text-gray-700 mb-8">
+            I moved the system from an Intel RealSense to an Orbbec Gemini 330
+            series camera and compared them side by side on a pan of pellets.
+            The Orbbec was generally more accurate, with fewer outliers and a
+            wider view. It also needed less filtering, so sharp grooves and
+            edges survived.
+          </p>
+
+          <h3 className="text-xl font-semibold mb-3">
+            Tracking the conveyor belt
+          </h3>
+          <p className="text-gray-700 mb-4">
+            This part was still in progress when I wrote these notes. The goal
+            was to follow a belt of unknown shape and colour to within ±5 mm,
+            even as it moved.
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-gray-700">
+            <li>
+              ArUco markers define the belt’s depth plane during calibration.
+            </li>
+            <li>
+              FastSAM segments the belt, and point-cloud registration (ICP)
+              tracks its position at about 2 Hz.
+            </li>
+            <li>
+              Doubtful fits are rejected and the last good pose is held.
+            </li>
+            <li>
+              Strong light from one side washed out the markers. Stepping
+              through exposure levels until they were detected, with the depth
+              sensor as backup, kept the difference between one-sided and even
+              lighting to about 5 mm or less.
+            </li>
+          </ul>
+        </article>
       )}
     </motion.div>
   );
