@@ -25,6 +25,12 @@ const Portfolio = () => {
       image: "/work/ADSS_isaac_sim.png",
       projectId: 3,
     },
+    {
+      id: 4,
+      title: "Drone Systems",
+      image: "/work/ICON_drone_CAD.png",
+      projectId: 4,
+    },
   ];
 
   const projects = [
@@ -63,6 +69,17 @@ const Portfolio = () => {
     },
     {
       id: 4,
+      title: "Drone-Based Ultrasonic Screw Inspection",
+      description: "ICON Lab Project",
+      fullDescription: "As part of the Columbia University Intelligent Construction (ICON) lab, we developed an autonomous drone-based robotic system to inspect the structural integrity of screws and bolts in civil infrastructure, particularly bridges. We implementec an Incremental Nonlinear Dynamic Inversion (INDI) controller enhanced with Reinforcement Learning (RL) for precise flight control and positioning. We designed and integrated a robotic manipulator to establish contact between the ultrasonic transducer and the targeted fastener. This is to then analyze reflected ultrasonic signals to detect potential internal defects and structural degradation through nondestructive testing (NDT). This would enable reliable, repeatable inspections in difficult-to-access locations while reducing manual intervention and improving safety and efficiency.",
+      image: "/images/ICON_drone_assembly_2_cropped.png",
+      youtubeId: "b01Ld2L8WVw",
+      codeLink: "https://github.com/TakuyaLB/ICON_drone",
+      //docsLink: "/AERO4810__ADSS.pdf",
+      //paperPdf: "https://arxiv.org/pdf/2504.15229", // 👈 NEW
+    },
+    {
+      id: 5,
       title: "ECM Machine",
       description: "Advanced Manufacturing Project",
       fullDescription: "Team project to design and build a 1 dimensional ECM machine, using electrolysis to drill into aluminum workpieces. I focused on designing the stepper motor circuit on KiCAD, using an Arduino to move the tool at a calculated material removal rate. This also involved implemented safety protocols including an E-stop, fusing strategy and power supply bench validation.",
@@ -72,7 +89,7 @@ const Portfolio = () => {
       //paperPdf: "/papers/project1.pdf", // 👈 NEW
     },
     {
-      id: 5,
+      id: 6,
       title: "Pollution Machine Learning",
       description: "Scientific Reports Publication",
       fullDescription: "This project was on using superstatistics and interpretable machine learning to investigate pollution in the river Thames, collaborating with Dr Benjamin Schaefer at the Karlsruhe Institute of Technology. We used dissolved oxygen levels as our pollution statistic, using gradient-boosting trees and SHAP values for interpretability and transformers for forecasting. I focused on the interpretability aspect of this project, attempting many different frameworks and methods before settling on the Light Gradient Boosting Machine for regression and SHapley Additive exPlanations to find feature importances.",
