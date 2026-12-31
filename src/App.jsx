@@ -545,9 +545,6 @@ const Portfolio = () => {
 
       {selectedExperienceTab === "animo-robotics" && (
         <article>
-          <p className="text-sm font-medium text-blue-600 mb-2">
-            Robotics Engineering Intern (Perception) · May–July 2026
-          </p>
           <h2 className="text-3xl font-semibold mb-3">
             Teaching a robot where to scoop
           </h2>
@@ -561,14 +558,23 @@ const Portfolio = () => {
           </p>
 
           <figure className="mb-8">
-            <img
-              src="/animo/animo-food-perception-1.jpg"
-              alt="Three point clouds of food trays, each from two angles, with red markers"
-              className="w-full rounded-lg"
-            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                ["rice_pointcloud1.webp", "Rice point cloud, view 1"],
+                ["rice_pointcloud2.webp", "Rice point cloud, view 2"],
+                ["rice_pointcloud3.webp", "Rice point cloud, view 3"],
+              ].map(([file, alt]) => (
+                <img
+                  key={file}
+                  src={`/animo/rice_pointcloud/${file}`}
+                  alt={alt}
+                  className="w-full rounded-lg"
+                />
+              ))}
+            </div>
             <figcaption className="text-sm text-gray-500 mt-2">
-              Early prototype: point clouds of food in trays, viewed from two
-              angles.
+              Rice point clouds from three views, showing the tray shape and
+              food surface.
             </figcaption>
           </figure>
 
