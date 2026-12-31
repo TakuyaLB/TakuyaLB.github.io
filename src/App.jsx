@@ -167,6 +167,8 @@ const Carousel = ({ items, renderItem, interval = 4500 }) => {
 const Portfolio = () => {
   const [currentPage, setCurrentPage] = useState("home");
   const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedExperienceTab, setSelectedExperienceTab] =
+    useState("animo-robotics");
 
   const featuredWork = [
     {
@@ -516,6 +518,42 @@ const Portfolio = () => {
     </motion.div>
   );
 
+  /* ---------------- PROFESSIONAL EXPERIENCE ---------------- */
+  const renderProfessionalExperience = () => (
+    <motion.div
+      key="professional-experience"
+      className="max-w-3xl mx-auto"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      <h1 className="text-2xl font-semibold mb-6">
+        Professional Experience
+      </h1>
+
+      <div className="flex gap-2 border-b mb-6">
+        <button
+          onClick={() => setSelectedExperienceTab("animo-robotics")}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
+            selectedExperienceTab === "animo-robotics"
+              ? "border-blue-600 text-blue-600"
+              : "border-transparent text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          Animo Robotics
+        </button>
+      </div>
+
+      {selectedExperienceTab === "animo-robotics" && (
+        <div>
+          <h2 className="text-xl font-semibold mb-3">Animo Robotics</h2>
+          <p className="text-gray-600">
+            Pictures and explanations of my work at Animo Robotics will go here.
+          </p>
+        </div>
+      )}
+    </motion.div>
+  );
+
   /* ---------------- PROJECT DETAIL ---------------- */
   const renderProjectDetail = () => (
     <motion.div
@@ -643,22 +681,31 @@ const Portfolio = () => {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
-        <nav className="max-w-5xl mx-auto px-6 py-4 flex justify-center gap-12">
-          {["home", "projects", "publications"].map((page) => (
+        <nav className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-center gap-x-4 gap-y-2 sm:gap-x-8 md:gap-x-12">
+          {[
+            { id: "home", label: "Home" },
+            { id: "projects", label: "Projects" },
+            {
+              id: "professional-experience",
+              label: "Professional Experience",
+            },
+            { id: "publications", label: "Publications" },
+          ].map((page) => (
             <button
-              key={page}
+              key={page.id}
               onClick={() => {
-                setCurrentPage(page);
+                setCurrentPage(page.id);
                 setSelectedProject(null);
               }}
-              className={`text-lg font-medium ${
-                currentPage === page ||
-                (page === "projects" && currentPage === "project-detail")
+              className={`text-sm sm:text-lg font-medium ${
+                currentPage === page.id ||
+                (page.id === "projects" &&
+                  currentPage === "project-detail")
                   ? "text-blue-600"
                   : "text-gray-700"
               }`}
             >
-              {page.charAt(0).toUpperCase() + page.slice(1)}
+              {page.label}
             </button>
           ))}
         </nav>
@@ -669,6 +716,8 @@ const Portfolio = () => {
           {currentPage === "home" && renderHome()}
           {currentPage === "projects" && !selectedProject && renderProjects()}
           {currentPage === "project-detail" && selectedProject && renderProjectDetail()}
+          {currentPage === "professional-experience" &&
+            renderProfessionalExperience()}
           {currentPage === "publications" && renderPublications()}
         </AnimatePresence>
       </main>
