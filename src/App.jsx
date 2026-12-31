@@ -282,7 +282,7 @@ const Portfolio = () => {
         <motion.div
           custom={0}
           variants={itemVariants}
-          className="flex flex-col items-center md:items-start mb-8 md:mb-0"
+          className="flex flex-col items-center md:items-start mb-8 md:mb-0 md:w-60 md:shrink-0"
         >
           <div className="max-w-[200px] md:max-w-[240px] rounded-lg overflow-hidden mb-4">
             <img
