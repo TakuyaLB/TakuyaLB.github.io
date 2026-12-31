@@ -1,7 +1,169 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Github, Linkedin, BookOpen, FileText } from "lucide-react";
+import {
+  Github,
+  Linkedin,
+  BookOpen,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
+/* ---------------- CAROUSEL ---------------- */
+const Carousel = ({ items, renderItem, interval = 4500 }) => {
+  const scrollerRef = useRef(null);
+  const pausedRef = useRef(false);
+  const resumeTimer = useRef(null);
+  const activeRef = useRef(0);
+  const stopsRef = useRef([0]);
+
+  const [stops, setStops] = useState([0]);
+  const [active, setActive] = useState(0);
+
+  // Work out the scroll positions the carousel can rest at
+  const measure = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const max = Math.max(el.scrollWidth - el.clientWidth, 0);
+    const positions = [];
+    Array.from(el.children).forEach((child) => {
+      const pos = Math.min(child.offsetLeft, max);
+      if (!positions.some((p) => Math.abs(p - pos) < 4)) positions.push(pos);
+    });
+    const result = positions.length ? positions : [0];
+    stopsRef.current = result;
+    setStops(result);
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, items.length]);
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+
+  const goTo = useCallback((i) => {
+    const el = scrollerRef.current;
+    const target = stopsRef.current[i];
+    if (!el || target === undefined) return;
+    el.scrollTo({ left: target, behavior: "smooth" });
+  }, []);
+
+  const next = useCallback(() => {
+    goTo((activeRef.current + 1) % stopsRef.current.length);
+  }, [goTo]);
+
+  const prev = useCallback(() => {
+    const n = stopsRef.current.length;
+    goTo((activeRef.current - 1 + n) % n);
+  }, [goTo]);
+
+  // Track which stop we're currently at (also updates when the user swipes)
+  const handleScroll = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    let closest = 0;
+    let best = Infinity;
+    stopsRef.current.forEach((pos, i) => {
+      const d = Math.abs(pos - el.scrollLeft);
+      if (d < best) {
+        best = d;
+        closest = i;
+      }
+    });
+    setActive(closest);
+  };
+
+  // Auto-advance every few seconds (paused while hovering / touching)
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!pausedRef.current && stopsRef.current.length > 1) next();
+    }, interval);
+    return () => clearInterval(id);
+  }, [interval, next]);
+
+  const pause = () => {
+    clearTimeout(resumeTimer.current);
+    pausedRef.current = true;
+  };
+  const resume = (delay = 0) => {
+    clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      pausedRef.current = false;
+    }, delay);
+  };
+
+  const showControls = stops.length > 1;
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={pause}
+      onMouseLeave={() => resume(0)}
+      onTouchStart={pause}
+      onTouchEnd={() => resume(5000)}
+    >
+      <style>{`.carousel-scroller::-webkit-scrollbar{display:none}`}</style>
+
+      <div
+        ref={scrollerRef}
+        onScroll={handleScroll}
+        className="carousel-scroller relative flex gap-4 overflow-x-auto snap-x snap-mandatory"
+        style={{ scrollbarWidth: "none" }}
+      >
+        {items.map((item, i) => (
+          <div
+            key={item.id ?? i}
+            className="flex-none snap-start basis-[72%] sm:basis-[calc((100%_-_1rem)/2)] md:basis-[calc((100%_-_2rem)/3)]"
+          >
+            {renderItem(item, i)}
+          </div>
+        ))}
+      </div>
+
+      {showControls && (
+        <>
+          {/* Subtle arrows */}
+          <button
+            onClick={prev}
+            aria-label="Previous"
+            className="absolute left-1 top-[40%] -translate-y-1/2 p-1 rounded-full bg-white/70 text-gray-500 opacity-60 hover:opacity-100 hover:text-gray-900 shadow-sm transition"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            onClick={next}
+            aria-label="Next"
+            className="absolute right-1 top-[40%] -translate-y-1/2 p-1 rounded-full bg-white/70 text-gray-500 opacity-60 hover:opacity-100 hover:text-gray-900 shadow-sm transition"
+          >
+            <ChevronRight size={18} />
+          </button>
+
+          {/* Dots */}
+          <div className="flex justify-center gap-2 mt-3">
+            {stops.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                aria-label={`Go to slide ${i + 1}`}
+                className={`w-2 h-2 rounded-full transition-colors ${
+                  i === active
+                    ? "bg-gray-600"
+                    : "bg-gray-300 hover:bg-gray-400"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- PORTFOLIO ---------------- */
 const Portfolio = () => {
   const [currentPage, setCurrentPage] = useState("home");
   const [selectedProject, setSelectedProject] = useState(null);
@@ -40,10 +202,9 @@ const Portfolio = () => {
       description: "Robotic Studio Project",
       fullDescription: "This was our submission for the Fall 2025 iteration of Professor Hod Lipson's Robotic Studio class. We were provided with a servo kit and given complete design freedom to design and make any legged robot. We decided on a spider-like design, using two arms, each with a klann linkage driving a legged geartrain. We went for the extra credit on this project, using MuJoCo simulation and reinforcement learning to get the robot to crabwalk without using the geartrain. Check out the journey video below to see the results!",
       image: "/images/crawler.jpeg",
-      youtubeId: "ApJUsBR98f8", // 👈 replace
+      youtubeId: "ApJUsBR98f8",
       codeLink: "https://github.com/TakuyaLB/Crawler_code",
       docsLink: "/crawler_logs.pdf",
-      //paperPdf: "/papers/project1.pdf", // 👈 NEW
     },
     {
       id: 2,
@@ -53,8 +214,7 @@ const Portfolio = () => {
       image: "/images/VR_teleop.jpg",
       youtubeId: "0sInd-0x-YA",
       codeLink: "https://github.com/RPL-CS-UCL/unity_meta_quest_ros",
-      //docsLink: "https://yourdomain.com/project1-docs",
-      paperPdf: "https://arxiv.org/pdf/2504.15229", // 👈 NEW
+      paperPdf: "https://arxiv.org/pdf/2504.15229",
     },
     {
       id: 3,
@@ -62,21 +222,17 @@ const Portfolio = () => {
       description: "Intro to Human Spaceflight Project",
       fullDescription: "As space becomes more industrialized, Spacecraft docking remains one of the most precision-demanding operations in human spaceflight, traditionally relying on autonomous guidance, navigation, and control (GNC) systems that consume significant propellant and offer limited abort authority. This paper presents the design and development of an autonomous robotic-arm docking system intended to complement, not replace, the NASA International Docking System Standard (IDSS). Building on the heritage of the Androgynous Peripheral Attach System (APAS) and the Low Impact Docking System (LIDS), the proposed system introduces a Revolute-Prismatic-Revolute (RPR) manipulator arm mounted to the docking port of the host spacecraft, capable of capturing and aligning an approaching vehicle with enhanced control authority and reduced propellant dependence. The system integrates the novel application of safety-constrained reinforcement learning trained in NVIDIA Isaac Sim to achieve robust, adaptive docking behavior transferable from simulation to physical hardware. A prototype implementation using NEMA 17 stepper motors, LX-16A bus servos, a linear actuator, and a Teensy 4.0 serves as the experimental testbed. Results from simulation training demonstrate convergent reward accumulation, validating the reinforcement learning approach prior to hardware deployment. This work addresses critical gaps in current docking infrastructure, including safe abort capability, compatibility across emerging commercial platforms, and reduced reliance on spacecraft GNC during terminal approach.",
       image: "/images/ADSS_CAD_visible.png",
-      youtubeId: "/N9cWFjqj4js",
-      //codeLink: "https://github.com/RPL-CS-UCL/unity_meta_quest_ros",
+      youtubeId: "N9cWFjqj4js",
       docsLink: "/AERO4810__ADSS.pdf",
-      //paperPdf: "https://arxiv.org/pdf/2504.15229", // 👈 NEW
     },
     {
       id: 4,
       title: "Drone-Based Ultrasonic Screw Inspection",
       description: "ICON Lab Project",
-      fullDescription: "As part of the Columbia University Intelligent Construction (ICON) lab, we developed an autonomous drone-based robotic system to inspect the structural integrity of screws and bolts in civil infrastructure, particularly bridges. We implementec an Incremental Nonlinear Dynamic Inversion (INDI) controller enhanced with Reinforcement Learning (RL) for precise flight control and positioning. We designed and integrated a robotic manipulator to establish contact between the ultrasonic transducer and the targeted fastener. This is to then analyze reflected ultrasonic signals to detect potential internal defects and structural degradation through nondestructive testing (NDT). This would enable reliable, repeatable inspections in difficult-to-access locations while reducing manual intervention and improving safety and efficiency.",
+      fullDescription: "As part of the Columbia University Intelligent Construction (ICON) lab, we developed an autonomous drone-based robotic system to inspect the structural integrity of screws and bolts in civil infrastructure, particularly bridges. We implemented an Incremental Nonlinear Dynamic Inversion (INDI) controller enhanced with Reinforcement Learning (RL) for precise flight control and positioning. We designed and integrated a robotic manipulator to establish contact between the ultrasonic transducer and the targeted fastener. This is to then analyze reflected ultrasonic signals to detect potential internal defects and structural degradation through nondestructive testing (NDT). This would enable reliable, repeatable inspections in difficult-to-access locations while reducing manual intervention and improving safety and efficiency.",
       image: "/images/ICON_drone_assembly_2_cropped.png",
       youtubeId: "b01Ld2L8WVw",
       codeLink: "https://github.com/TakuyaLB/ICON_drone",
-      //docsLink: "/AERO4810__ADSS.pdf",
-      //paperPdf: "https://arxiv.org/pdf/2504.15229", // 👈 NEW
     },
     {
       id: 5,
@@ -86,7 +242,6 @@ const Portfolio = () => {
       image: "/images/ECM_machine.jpg",
       codeLink: "https://github.com/TakuyaLB/Advanced-Manufacturing-ECM/tree/main",
       docsLink: "https://docs.google.com/document/d/17x1_j_-dw3UFRonSccUwcB03QhM848My/edit?usp=sharing&ouid=100379280498855417303&rtpof=true&sd=true",
-      //paperPdf: "/papers/project1.pdf", // 👈 NEW
     },
     {
       id: 6,
@@ -95,8 +250,7 @@ const Portfolio = () => {
       fullDescription: "This project was on using superstatistics and interpretable machine learning to investigate pollution in the river Thames, collaborating with Dr Benjamin Schaefer at the Karlsruhe Institute of Technology. We used dissolved oxygen levels as our pollution statistic, using gradient-boosting trees and SHAP values for interpretability and transformers for forecasting. I focused on the interpretability aspect of this project, attempting many different frameworks and methods before settling on the Light Gradient Boosting Machine for regression and SHapley Additive exPlanations to find feature importances.",
       image: "/images/pollution_ML.png",
       codeLink: "https://github.com/hurst0415/Water-quality-analysis-for-the-Thames-River",
-      //docsLink: "https://yourdomain.com/project1-docs",
-      paperPdf: "https://www.nature.com/articles/s41598-024-72084-w", // 👈 NEW
+      paperPdf: "https://www.nature.com/articles/s41598-024-72084-w",
     },
   ];
 
@@ -199,14 +353,13 @@ const Portfolio = () => {
               </a>
             ))}
           </motion.div>
-
         </motion.div>
 
-        {/* Right column */}
+        {/* Right column (min-w-0 stops the carousel from stretching the layout) */}
         <motion.div
           custom={4}
           variants={itemVariants}
-          className="text-gray-700 leading-relaxed"
+          className="min-w-0 md:flex-1 text-gray-700 leading-relaxed"
         >
           {/* ---- AFFILIATION LOGOS ---- */}
           <div className="flex justify-center items-center gap-12 mb-8">
@@ -231,8 +384,8 @@ const Portfolio = () => {
           </p>
 
           <div className="w-full border-t border-gray-200 my-6" />
-          
-          {/* Selected Work */}
+
+          {/* Selected Work (carousel) */}
           <motion.div
             custom={5}
             variants={itemVariants}
@@ -242,10 +395,10 @@ const Portfolio = () => {
           >
             <h2 className="text-lg font-semibold mb-4">Selected Work</h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {featuredWork.map((work) => (
+            <Carousel
+              items={featuredWork}
+              renderItem={(work) => (
                 <div
-                  key={work.id}
                   onClick={() => {
                     setSelectedProject(
                       projects.find((p) => p.id === work.projectId)
@@ -266,8 +419,8 @@ const Portfolio = () => {
                     {work.title}
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            />
           </motion.div>
 
           <div className="w-full border-t border-gray-200 my-6" />
@@ -310,7 +463,6 @@ const Portfolio = () => {
               src={project.image}
               alt={project.title}
               className="w-full h-full object-cover"
-              //className="w-full h-40 object-contain bg-gray-50"
             />
 
             {/* Bottom hover overlay */}
@@ -390,7 +542,6 @@ const Portfolio = () => {
         src={selectedProject.image}
         alt={selectedProject.title}
         className="w-full rounded-lg mb-4"
-        //className="w-full rounded-lg mb-3 md:mb-4 object-contain bg-gray-50"
       />
 
       <p className="text-gray-700 mb-8">
@@ -485,7 +636,6 @@ const Portfolio = () => {
           )}
         </div>
       )}
-
     </motion.div>
   );
 
